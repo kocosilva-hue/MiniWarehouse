@@ -1,0 +1,88 @@
+﻿@page "/add-product"
+@using MiniWarehouse.Models
+@using MiniWarehouse.Services
+@inject ProductService ProductService
+@inject NavigationManager Nav
+
+<div class="card" style="max-width: 500px; margin: 40px auto; padding: 20px; border: 1px solid #ccc; border-radius: 8px;">
+    <h3>Nuevos Productos</h3>
+    <hr />
+
+    <div style="display:flex; flex-direction:column; gap:15px">
+        <div>
+            <label style="display:block; font-weight:bold">Nombre del Producto</label>
+            <input class="input" style="width:100%; padding:8px" @bind="newProduct.Name" placeholder="Ej: Manzana" />
+        </div>
+
+        <div>
+            <label style="display:block; font-weight:bold">Categoría</label>
+            <select class="input" style="width:100%; padding:8px" @bind="newProduct.Category">
+                <option value="">-- Seleccione una categoría --</option>
+                @foreach (var cat in Product.Categories)
+                {
+                    <option value="@cat">@cat</option>
+                }
+            </select>
+        </div>
+
+        <div>
+            <label style="display:block; font-weight:bold">Precio</label>
+            <input class="input" style="width:100%; padding:8px" type="number" @bind="newProduct.Price" />
+        </div>
+
+        <div>
+            <label style="display:block; font-weight:bold">Descripción (Opcional)</label>
+            <textarea class="input" style="width:100%; padding:8px" @bind="newProduct.Description"></textarea>
+        </div>
+
+        @if (!string.IsNullOrEmpty(errorMessage))
+        {
+            <div style="color:red; font-weight:bold">@errorMessage</div>
+        }
+
+        <div style="display:flex; gap:10px; margin-top:10px">
+            <button class="btn" style="background-color:green; color:white; padding:10px 20px" @onclick="Save">Guardar Producto</button>
+            <button class="btn ghost" style="padding:10px 20px" @onclick='() => Nav.NavigateTo("/")'>Cancelar</button>
+        </div>
+    </div>
+</div>
+
+@code {
+    
+    private Product newProduct = new()
+    {
+        Name = string.Empty,
+        Category = string.Empty
+    };
+
+    private string errorMessage = string.Empty;
+
+    private async Task Save()
+    {
+        errorMessage = string.Empty;
+
+        
+        if (string.IsNullOrWhiteSpace(newProduct.Name))
+        {
+            errorMessage = "El nombre es obligatorio.";
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(newProduct.Category))
+        {
+            errorMessage = "Debes seleccionar una categoría.";
+            return;
+        }
+
+        if (newProduct.Price <= 0)
+        {
+            errorMessage = "El precio debe ser mayor a 0.";
+            return;
+        }
+
+      
+        await ProductService.AddAsync(newProduct);
+
+        Nav.NavigateTo("/");
+    }
+}

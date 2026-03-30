@@ -1,0 +1,52 @@
+﻿@page "/"
+@using MiniWarehouse.Models
+@using MiniWarehouse.Services
+@inject ProductService ProductService
+@inject NavigationManager Nav
+
+<div class="card">
+    <div style="display:flex; justify-content:space-between; align-items:center">
+        <h3>Inventario de Productos</h3>
+        <button class="btn" @onclick='() => Nav.NavigateTo("/add-product")'>+ Přidat Produkt</button>
+    </div>
+
+    <table class="table">
+        <thead>
+            <tr>
+                <th>Jméno</th>
+                <th>Kategorie</th>
+                <th>Cena</th>
+                <th>Akce</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var p in products)
+            {
+                <tr>
+                    <td>@p.Name</td>
+                    <td>@p.Category</td>
+                    <td>@p.Price.ToString("0.00") Kč</td>
+                    <td>
+                        @* Botones de acción directos *@
+                        <button class="btn ghost" @onclick='() => Nav.NavigateTo($"/edit-product/{p.Id}")'>Upravit</button>
+                        <button class="btn" @onclick="() => Delete(p.Id)">Smazat</button>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</div>
+
+@code {
+    private List<Product> products = new();
+
+    protected override async Task OnInitializedAsync() => await Load();
+
+    private async Task Load() => products = await ProductService.GetAllAsync();
+
+    private async Task Delete(Guid id)
+    {
+        await ProductService.RemoveByIdAsync(id);
+        await Load();
+    }
+}

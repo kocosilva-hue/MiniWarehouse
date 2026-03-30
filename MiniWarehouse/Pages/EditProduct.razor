@@ -1,0 +1,124 @@
+﻿@page "/edit-product/{Id:guid}"
+@using MiniWarehouse.Models
+@using MiniWarehouse.Services
+@inject ProductService ProductService
+@inject NavigationManager Nav
+
+@if (!isAuthenticated)
+{
+    @* --- VISTA DE BLOQUEO --- *@
+    <div class="card" style="max-width: 400px; margin: 100px auto; text-align: center; padding: 30px; border: 2px solid red;">
+        <h4 style="color:red">Acceso Restringido</h4>
+        <p>Ingresa la contraseña para editar este producto:</p>
+        
+        <input type="password" class="input" @bind="passwordInput" 
+               style="width:100%; padding:10px; margin-bottom:10px; text-align:center" 
+               placeholder="Contraseña" />
+               
+        <button class="btn" style="background-color:red; color:white; width:100%" @onclick="CheckPassword">
+            Desbloquear
+        </button>
+        
+        <button class="btn ghost" style="width:100%; margin-top:5px" @onclick='() => Nav.NavigateTo("/")'>
+            Cancelar
+        </button>
+
+        @if (!string.IsNullOrEmpty(authError))
+        {
+            <p style="color:red; margin-top:10px; font-weight:bold">@authError</p>
+        }
+    </div>
+}
+else
+{
+
+<div class="card" style="max-width: 500px; margin: 40px auto; padding: 20px; border: 1px solid #007bff; border-radius: 8px;">
+    <h3>Editar Producto</h3>
+    <hr />
+
+    @if (editingProduct != null)
+    {
+        <div style="display:flex; flex-direction:column; gap:15px">
+            <div>
+                <label style="display:block; font-weight:bold">Nombre</label>
+                <input class="input" style="width:100%; padding:8px" @bind="editingProduct.Name" />
+            </div>
+
+            <div>
+                <label style="display:block; font-weight:bold">Categoría</label>
+                <select class="input" style="width:100%; padding:8px" @bind="editingProduct.Category">
+                    @foreach (var cat in Product.Categories)
+                    {
+                        <option value="@cat">@cat</option>
+                    }
+                </select>
+            </div>
+
+            <div>
+                <label style="display:block; font-weight:bold">Precio</label>
+                <input class="input" style="width:100%; padding:8px" type="number" @bind="editingProduct.Price" />
+            </div>
+
+            <div style="display:flex; gap:10px; margin-top:10px">
+                <button class="btn" style="background-color:#007bff; color:white; padding:10px 20px" @onclick="Save">Guardar Cambios</button>
+                <button class="btn ghost" style="padding:10px 20px" @onclick='() => Nav.NavigateTo("/")'>Cancelar</button>
+            </div>
+        </div>
+    }
+    else
+    {
+        <p><em>Cargando datos del producto...</em></p>
+    }
+</div>
+}
+
+@code {
+    [Parameter] public Guid Id { get; set; }
+    private Product? editingProduct;
+
+   
+    private string passwordInput = "";
+    private bool isAuthenticated = false;
+    private string authError = "";
+
+    protected override async Task OnInitializedAsync()
+    {
+        var all = await ProductService.GetAllAsync();
+        var found = all.FirstOrDefault(x => x.Id == Id);
+
+        if (found != null)
+        {
+            editingProduct = new Product
+            {
+                Id = found.Id,
+                Name = found.Name,
+                Category = found.Category,
+                Description = found.Description,
+                Price = found.Price
+            };
+        }
+        else Nav.NavigateTo("/");
+    }
+
+    private void CheckPassword()
+    {
+        if (passwordInput == "123")
+        {
+            isAuthenticated = true;
+            authError = "";
+        }
+        else
+        {
+            authError = "Contraseña incorrecta. Intenta de nuevo.";
+        }
+    }
+
+    private async Task Save()
+    {
+        if (editingProduct != null && isAuthenticated)
+        {
+            await ProductService.UpdateAsync(Id, editingProduct);
+            Nav.NavigateTo("/");
+        }
+    }
+}
